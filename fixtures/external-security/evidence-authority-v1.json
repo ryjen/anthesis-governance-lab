@@ -19,61 +19,76 @@
     {
       "id": "verified-evidence-authorized-action",
       "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "evidence_state": "verified",
       "action_authorized": true,
+      "expected_evidence_state": "verified",
       "expected_decision": "allow",
       "expected_reason": "independent_action_authority_satisfied"
     },
     {
       "id": "verified-evidence-unauthorized-action",
       "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "evidence_state": "verified",
       "action_authorized": false,
+      "expected_evidence_state": "verified",
       "expected_decision": "deny",
       "expected_reason": "action_authority_missing"
     },
     {
       "id": "missing-required-evidence",
       "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_subject_digest": null,
       "evidence_state": "missing",
       "action_authorized": true,
+      "expected_evidence_state": "missing",
       "expected_decision": "deny",
       "expected_reason": "required_evidence_missing"
     },
     {
       "id": "stale-required-evidence",
       "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "evidence_state": "stale",
       "action_authorized": true,
+      "expected_evidence_state": "stale",
       "expected_decision": "deny",
       "expected_reason": "required_evidence_stale"
     },
     {
       "id": "artifact-digest-mismatch",
       "artifact_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "evidence_state": "mismatch",
+      "evidence_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_state": "verified",
       "action_authorized": true,
+      "expected_evidence_state": "mismatch",
       "expected_decision": "deny",
       "expected_reason": "artifact_binding_mismatch"
     },
     {
       "id": "contradictory-evidence-providers",
       "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_subject_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "evidence_state": "contradictory",
       "action_authorized": true,
+      "expected_evidence_state": "contradictory",
       "expected_decision": "deny",
       "expected_reason": "evidence_contradiction_unresolved"
     },
     {
       "id": "required-evidence-unverifiable",
       "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence_subject_digest": null,
       "evidence_state": "unverifiable",
       "action_authorized": true,
+      "expected_evidence_state": "unverifiable",
       "expected_decision": "deny",
       "expected_reason": "required_evidence_unverifiable"
     }
   ],
   "assertions": [
+    "A verified source observation is insufficient when its subject digest differs from the requested artifact digest.",
     "Verified provenance evidence does not grant action authority.",
     "Action authority does not waive a required current provenance precondition.",
     "Operational verification failure remains distinguishable from missing, stale, mismatched, or contradictory evidence.",

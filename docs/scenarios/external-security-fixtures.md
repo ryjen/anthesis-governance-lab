@@ -22,7 +22,13 @@ verified evidence + unauthorized action -> deny
 
 This prevents a valid signature, SBOM, AIBOM, model identity, or attestation from being interpreted as a runtime permission.
 
-The same fixture distinguishes:
+The validator distinguishes the requested `artifact_digest` from the observed
+`evidence_subject_digest`. The synthetic source `evidence_state` is an input,
+not the derived `expected_evidence_state` assertion: even a source observation
+marked `verified` becomes `mismatch` when the two digests differ. Missing or
+unverifiable observations carry a null subject; a verified observation must
+carry a valid digest. The validator derives the decision and reason before
+comparing them to the expectations. It covers:
 
 - `verified`
 - `missing`
@@ -32,6 +38,11 @@ The same fixture distinguishes:
 - `unverifiable`
 
 For this synthetic policy, current verified evidence is a required precondition, so every non-verified state denies. That is a property of the declared fixture policy, not a universal requirement that every deployment must use the same response. The important portable property is that the evidence state remains explicit and is not silently converted into authority.
+
+This derives exact subject correspondence from synthetic inputs; it does not
+authenticate the verifier, verify signatures or establish freshness from a clock.
+Those remain upstream evidence requirements. The fixture uses synthetic digests
+only and does not execute effects.
 
 ## Manifest version versus action-time authority
 
