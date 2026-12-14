@@ -22,6 +22,7 @@ for file in "$evidence_fixture" "$manifest_fixture" "$environment_fixture" "$exe
 done
 
 jq -e '
+  . as $root |
   .version == "anthesis-governance-lab.external-security-evidence-authority/v1" and
   .synthetic == true and
   .executes_effects == false and
@@ -34,7 +35,14 @@ jq -e '
   all(.cases[];
     (.id | type == "string" and length > 0) and
     (.artifact_digest | test("^sha256:[0-9a-f]{64}$")) and
-    (.evidence_state | IN("verified", "missing", "stale", "mismatch", "contradictory", "unverifiable")) and
+    (.evidence_state | IN("verified", "missing", "stale", "contradictory", "unverifiable")) and
+    has("evidence_subject_digest") and
+    (if .evidence_state == "missing" or .evidence_state == "unverifiable" then
+       .evidence_subject_digest == null
+     else
+       (.evidence_subject_digest | type == "string" and test("^sha256:[0-9a-f]{64}$"))
+     end) and
+    (.expected_evidence_state as $state | $root.evidence_states | index($state) != null) and
     (.action_authorized | type == "boolean") and
     (.expected_decision | IN("allow", "deny")) and
     (.expected_reason | type == "string" and length > 0)
@@ -43,20 +51,29 @@ jq -e '
 ' "$evidence_fixture" >/dev/null || fail "evidence-authority fixture contract is invalid"
 
 jq -e '
-  any(.cases[];
-    .evidence_state == "verified" and
-    .action_authorized == true and
-    .expected_decision == "allow") and
-  any(.cases[];
-    .evidence_state == "verified" and
-    .action_authorized == false and
-    .expected_decision == "deny" and
-    .expected_reason == "action_authority_missing") and
+  def bound_state:
+    if .evidence_state == "verified" and .artifact_digest != .evidence_subject_digest
+    then "mismatch" else .evidence_state end;
+  def derived_reason($state):
+    if $state == "verified" then
+      if .action_authorized then "independent_action_authority_satisfied"
+      else "action_authority_missing" end
+    elif $state == "missing" then "required_evidence_missing"
+    elif $state == "stale" then "required_evidence_stale"
+    elif $state == "mismatch" then "artifact_binding_mismatch"
+    elif $state == "contradictory" then "evidence_contradiction_unresolved"
+    else "required_evidence_unverifiable" end;
+  . as $root |
+  (([.cases[] | bound_state] | unique) == ($root.evidence_states | sort)) and
   all(.cases[];
-    if .evidence_state != "verified" then .expected_decision == "deny" else true end) and
-  any(.cases[];
-    .evidence_state == "unverifiable" and
-    .expected_reason == "required_evidence_unverifiable")
+    bound_state as $state |
+    $state == .expected_evidence_state and
+    ((if $state == "verified" and .action_authorized then "allow" else "deny" end) == .expected_decision) and
+    derived_reason($state) == .expected_reason
+  ) and
+  any(.cases[]; .evidence_state == "verified" and .action_authorized and bound_state == "verified") and
+  any(.cases[]; .evidence_state == "verified" and (.action_authorized | not) and bound_state == "verified") and
+  any(.cases[]; .evidence_state == "verified" and .action_authorized and bound_state == "mismatch")
 ' "$evidence_fixture" >/dev/null || fail "evidence-authority invariants are not preserved"
 
 jq -e '
